@@ -12,6 +12,7 @@ use App\LoginModule\Locale;
 use App\LoginModule\LoginSuggestion;
 use App\LoginModule\Platform\PlatformContext;
 use App\LoginModule\Profile\SchemaConfig;
+use App\LoginModule\Turnstile;
 use Illuminate\Http\Request;
 
 
@@ -40,14 +41,22 @@ class RegisterController extends Controller
     protected $redirectTo = '/profile';
 
     /**
+     * Cloudflare Turnstile verifier.
+     *
+     * @var \App\LoginModule\Turnstile
+     */
+    protected $turnstile;
+
+    /**
      * Create a new controller instance.
      *
      * @return void
      */
-    public function __construct(PlatformContext $context, LoginSuggestion $login_suggestion) {
+    public function __construct(PlatformContext $context, LoginSuggestion $login_suggestion, Turnstile $turnstile) {
         $this->middleware('guest');
         $this->context = $context;
         $this->login_suggestion = $login_suggestion;
+        $this->turnstile = $turnstile;
     }
 
 
@@ -70,6 +79,7 @@ class RegisterController extends Controller
 
     public function register(Request $request)
     {
+        $this->turnstile->verify($request, 'signup');
         if($login = $request->get('login')) {
             $suggested_login = $this->login_suggestion->get($login);
             if($suggested_login != $login) {

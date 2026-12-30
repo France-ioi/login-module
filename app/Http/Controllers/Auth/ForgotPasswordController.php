@@ -7,6 +7,7 @@ use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use App\Email;
+use App\LoginModule\Turnstile;
 
 class ForgotPasswordController extends Controller
 {
@@ -24,17 +25,26 @@ class ForgotPasswordController extends Controller
     use SendsPasswordResetEmails;
 
     /**
+     * Cloudflare Turnstile verifier.
+     *
+     * @var \App\LoginModule\Turnstile
+     */
+    protected $turnstile;
+
+    /**
      * Create a new controller instance.
      *
      * @return void
      */
-    public function __construct()
+    public function __construct(Turnstile $turnstile)
     {
         $this->middleware('guest');
+        $this->turnstile = $turnstile;
     }
 
 
     public function sendResetLinkEmail(Request $request) {
+        $this->turnstile->verify($request, 'reset');
         if($request->has('email_id')) {
             $credentials = $request->only('email_id');
         } else {
@@ -47,7 +57,7 @@ class ForgotPasswordController extends Controller
                 return redirect()->route('passwords.emails', $credentials['email']);
             }
         }
-        $response = $this->broker()->sendResetLink($credentials);
+	    $response = $this->broker()->sendResetLink($credentials);
         return $response == Password::RESET_LINK_SENT
                     ? $this->sendResetLinkResponse($response, $request->get('email'))
                     : $this->sendResetLinkFailedResponse($request, $response);

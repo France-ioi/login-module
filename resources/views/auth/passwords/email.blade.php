@@ -6,6 +6,9 @@
     </div>
 @endsection
 @section('content')
+        @if(config('turnstile.enabled'))
+            <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+        @endif
         <div class="panel-heading">
             <a class="back_link" href="{{ url('/auth') }}">
                 <i class="fas fa-arrow-left"></i>
@@ -31,6 +34,11 @@
                 </div>
                 {!! BootForm::open(['route' => 'password.email']) !!}
                     {!! BootForm::text('login_or_email', false, null, ['placeholder' => trans('auth.login_or_email'), 'prefix' => BootForm::addonText('Aa')]) !!}
+                    <div class="form-group">
+                        @if(config('turnstile.enabled'))
+                            <div class="cf-turnstile" data-sitekey="{{ config('turnstile.sitekey') }}" data-action="reset"></div>
+                        @endif
+                    </div>
                     <div class="form-group">
                         <button type="submit" class="btn btn-rounded btn-wide btn-primary"><i class="fas fa-check icon">    </i>@lang('auth.btn_pwd_reset_email')
                         </button>
